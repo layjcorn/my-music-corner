@@ -3,216 +3,320 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Music</title>
+<script>/* phones get the light list player (no 3D, no web fonts): fast, little data, screen-off + headphone controls */
+if (matchMedia('(max-width:767px)').matches) location.replace('mobile.html' + location.search + location.hash);</script>
+<title>My Music Corner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono&display=swap">
 <style>
-  :root { --bg:#fff; --fg:#222; --mute:#666; --line:#ddd; --bar:#1b1b1b; --barfg:#f2f2f2; --link:#2a6ebb; --hi:#e8f1fb; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#161616; --fg:#e6e6e6; --mute:#999; --line:#2c2c2c; --bar:#000; --barfg:#f2f2f2; --link:#6fa8e8; --hi:#1d2a3a; }
-  }
-  * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.4 Helvetica, Arial, sans-serif; background:var(--bg); color:var(--fg); padding-bottom:2rem; }
-  button { font:inherit; cursor:pointer; border:0; background:none; color:inherit; padding:.4rem .6rem; border-radius:3px; }
-  button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px solid var(--link); outline-offset:1px; }
+/* The iPod is the interface. Desktop: the model alone, its own screen runs the menus.
+   Phones: no model, just a plain early-iOS list and a play bar. */
+@font-face{font-family:"Ransom";src:url("/fonts/Ransom.ttf") format("truetype");font-display:swap}
+:root{--blue:#2f6fde;--nav1:#b5c0ce;--nav2:#6d84a2;--sep:#e0e0e0;--ink:#111;--mute:#8e8e93;--pad:1.25rem;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;font:17px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:radial-gradient(120% 90% at 50% 45%,#fff,#eceef1 70%);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
 
-  /* Player: sticky bar, like Internet Archive's */
-  #player { position:sticky; top:0; z-index:5; background:var(--bar); color:var(--barfg); padding:.6rem .8rem .5rem; }
-  #now { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:1.4em; }
-  #now small { color:#aaa; margin-left:.4rem; }
-  #seekrow { display:flex; align-items:center; gap:.5rem; margin:.3rem 0; font-size:12px; color:#bbb; }
-  #seek { flex:1; min-width:0; accent-color:#fff; }
-  #ctl { display:flex; align-items:center; justify-content:center; gap:.3rem; }
-  #ctl button { font-size:20px; min-width:2.6rem; color:var(--barfg); }
-  #ctl button.on { background:#fff; color:#000; }
-  #play { font-size:24px; }
+/* site header, see-through */
+.hdr{position:fixed;inset:0 0 auto;z-index:10;pointer-events:none}
+.hdr .in{padding:0 var(--pad);height:64px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.hdr a{pointer-events:auto;color:var(--ink);text-decoration:none}
+.logo{font-family:"Ransom",Georgia,serif;font-size:1.6rem;line-height:.92;letter-spacing:-.01em;white-space:nowrap}
+.hdr nav{display:flex;gap:2rem;text-transform:uppercase}
+.navlink{font-family:"B612 Mono",ui-monospace,monospace;font-size:.9rem;transition:opacity .2s}
+.navlink:hover{opacity:.55}
 
-  main { max-width:760px; margin:0 auto; padding:0 .8rem; }
-  #tools { display:flex; gap:.5rem; padding:.8rem 0; flex-wrap:wrap; }
-  #tools input { flex:1; min-width:10rem; padding:.45rem .6rem; font:inherit; border:1px solid var(--line); border-radius:3px; background:var(--bg); color:var(--fg); }
-  .big { background:var(--link); color:#fff; font-weight:bold; }
-  h2 { font-size:15px; margin:1.2rem 0 .3rem; color:var(--mute); font-weight:normal; border-bottom:1px solid var(--line); padding-bottom:.2rem; }
-  details { border-bottom:1px solid var(--line); }
-  summary { display:flex; align-items:center; gap:.5rem; padding:.55rem 0; cursor:pointer; list-style:none; }
-  summary::-webkit-details-marker { display:none; }
-  summary .name { flex:1; min-width:0; }
-  summary .name span { display:block; color:var(--mute); font-size:13px; }
-  summary button { color:var(--link); font-size:13px; }
-  ol { list-style:none; margin:0 0 .6rem; padding:0; }
-  li { display:flex; gap:.5rem; padding:.4rem .4rem; cursor:pointer; border-radius:3px; }
-  li:hover { background:var(--hi); }
-  li.cur { background:var(--hi); font-weight:bold; }
-  li .n { width:1.8rem; text-align:right; color:var(--mute); flex:none; }
-  li .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
-  #msg { color:var(--mute); padding:1rem 0; }
+/* desktop: the iPod */
+.stage{position:fixed;inset:0}
+#gl{width:100%;height:100%;display:block;touch-action:none;outline:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.foot{position:fixed;bottom:14px;font-size:12px;color:var(--mute);z-index:5}
+.hint{left:var(--pad)}
+.credit{right:var(--pad);font-size:11px}
+.credit a{color:inherit}
+
+/* phones: the list */
+.phone{display:none}
+.nav{position:relative;height:46px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(var(--nav1),var(--nav2));border-bottom:1px solid #2d3642;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.nav h2{margin:0;font-size:20px;font-weight:700;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.45);max-width:56%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb{position:absolute;top:8px;left:7px;height:30px;padding:0 10px 0 14px;border-radius:5px;border:1px solid #375073;background:linear-gradient(#90a4bf,#5b7598 50%,#4a6890 51%,#4d6c95);color:#fff;font-size:12px;font-weight:700;text-shadow:0 -1px 0 rgba(0,0,0,.4);clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%)}
+.list{flex:1;overflow:auto;background:#fff;-webkit-overflow-scrolling:touch}
+.row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px 0 14px;border:0;border-bottom:1px solid var(--sep);background:#fff;text-align:left}
+.row .t{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.row .c{font-size:15px;color:var(--mute)}
+.row .ch{width:8px;height:8px;border-top:2px solid #a7a7aa;border-right:2px solid #a7a7aa;transform:rotate(45deg);margin-right:4px}
+.row.song{min-height:52px}
+.row.cur{background:linear-gradient(#058cf5,#015fe6);color:#fff}.row.cur small{color:#dce9ff}
+.bar{flex:none;display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;background:linear-gradient(#fafbfc,#e9edf1);border-top:1px solid #c8cfd6}
+.bar .np{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:700}
+.bar .np small{display:block;font-weight:400;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.bar button{border:0;background:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.bar button svg{width:22px;height:22px;fill:#1d2a33}
+.bar #bPlay{background:#1d2a33}.bar #bPlay svg{fill:#fff}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:5px 5px calc(5px + env(safe-area-inset-bottom));background:linear-gradient(#3c3c3c,#151515 50%,#000 51%,#0b0b0b)}
+.tabs button{border:0;border-radius:4px;background:none;color:#9b9b9b;font-size:11px;font-weight:700;padding:13px 2px}
+.tabs button[aria-selected=true]{color:#fff;background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.08) 50%,rgba(255,255,255,.04))}
+
+@media (max-width:767px){
+  body{background:#fff}
+  .stage,.foot{display:none}
+  .hdr{position:static;pointer-events:auto}
+  .hdr .in{height:56px}
+  .logo{font-size:.95rem}.hdr nav{gap:.75rem}.navlink{font-size:.7rem}.navlink.about{display:none}
+  .phone{display:flex;flex-direction:column;height:calc(100% - 56px);height:calc(100dvh - 56px)}
+}
+@media (max-width:359px){.logo{font-size:.85rem}.hdr nav{gap:.6rem}}
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
+<header class="hdr"><div class="in">
+  <a class="logo" href="/" aria-label="Richard Townsley, home">RICHARD TOWNSLEY</a>
+  <nav aria-label="Primary">
+    <a class="navlink" href="/#work">Work</a>
+    <a class="navlink about" href="/#about">About</a>
+    <a class="navlink" href="/documents/Richard_Townsley_Resume_2026.pdf" target="_blank" rel="noopener">Resume</a>
+    <a class="navlink" href="/#contact">Contact</a>
+  </nav>
+</div></header>
 
-<div id="player">
-  <div id="now">Nothing playing</div>
-  <div id="seekrow"><span id="cur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="dur">0:00</span></div>
-  <div id="ctl">
-    <button id="shuf" title="Shuffle" aria-pressed="false">⇄</button>
-    <button id="prev" title="Previous">⏮</button>
-    <button id="play" title="Play / pause">▶</button>
-    <button id="next" title="Next">⏭</button>
-    <button id="rep" title="Repeat: off" aria-pressed="false">↻</button>
-  </div>
-</div>
-
-<main>
-  <div id="tools">
-    <button class="big" id="shuffleAll">Shuffle all tracks</button>
-    <input id="q" type="search" placeholder="Search tracks, albums, artists" aria-label="Search">
-  </div>
-  <div id="msg">Loading library…</div>
-  <div id="lists"></div>
+<main class="stage" aria-label="iPod: turn the wheel to move, press the centre to choose, MENU to go back">
+  <canvas id="gl" tabindex="0"></canvas><div class="load" id="load">Loading the iPod…</div>
 </main>
+<div class="foot hint">turn the wheel or use the arrow keys · press the centre · MENU goes back</div>
+<div class="foot credit">iPod model: <a href="https://sketchfab.com/3d-models/ipod-classic-13dbe30b0e45408c8bfaddfe6a4e8786" target="_blank" rel="noopener">iPod Classic</a> by Timothy Ahene, CC BY 4.0</div>
 
-<audio id="a" preload="auto"></audio>
+<section class="phone" aria-label="Library">
+  <div class="nav"><button class="nb" id="back" hidden>Back</button><h2 id="ttl">Playlists</h2></div>
+  <div class="list" id="list"></div>
+  <div class="bar" id="bar" hidden>
+    <span class="np" id="np"></span>
+    <button id="bPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button id="bPlay" aria-label="Play"><svg viewBox="0 0 24 24"><path id="pIco" d="M8 5v14l11-7z"/></svg></button>
+    <button id="bNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  </div>
+  <div class="tabs" role="tablist"><button role="tab" data-t="pl" aria-selected="true">Playlists</button><button role="tab" data-t="ar" aria-selected="false">Artists</button><button role="tab" data-t="all" aria-selected="false">Songs</button><button role="tab" data-t="al" aria-selected="false">Albums</button></div>
+</section>
 
-<script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const A = $('a'), fmt = s => isFinite(s) ? Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0') : '0:00';
-  let lib, tracks = [], base = '', queue = [], order = [], pos = -1;
-  let shuffle = false, repeat = 0; // repeat: 0 off, 1 all, 2 one
-  try { shuffle = localStorage.shuf === '1'; repeat = +localStorage.rep || 0; } catch (e) {}
+<script type="module">
+window.__LIB = await (await fetch('library.json')).json();
+await import('./js/player.js');
+const MC = window.MC, $ = s => document.querySelector(s), E = MC.esc;
 
-  const url = t => base + t.f.split('/').map(encodeURIComponent).join('/');
+/* groupings shared by the phone list and the iPod screen */
+const artists = (() => { const m = new Map(); MC.tracks.forEach((t, i) => { const a = t.a || 'Unknown'; if (!m.has(a)) m.set(a, []); m.get(a).push(i); }); return [...m.entries()].map(([name, tracks]) => ({ name, tracks })).sort((x, y) => x.name.localeCompare(y.name)); })();
+const GROUPS = { pl: MC.playlists, al: MC.albums, ar: artists };
 
-  /* ---------- queue ---------- */
-  function shuffled(arr, first) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
-    if (first != null) { const k = a.indexOf(first); if (k > 0) [a[0], a[k]] = [a[k], a[0]]; }
-    return a;
-  }
-  function start(ids, startId, forceShuffle) {
-    queue = ids.slice();
-    if (forceShuffle) shuffle = true;
-    order = shuffle ? shuffled(queue, startId) : queue.slice();
-    pos = startId != null ? order.indexOf(startId) : 0;
-    ui(); load(true);
-  }
-  function load(play) {
-    const id = order[pos]; if (id == null) return;
-    const t = tracks[id];
-    A.src = url(t);
-    if (play) A.play().catch(() => {});
-    $('now').innerHTML = '';
-    $('now').append(t.t, Object.assign(document.createElement('small'), { textContent: [t.a, t.al].filter(Boolean).join(' – ') }));
-    document.title = t.t + ' – My Music';
-    document.querySelectorAll('li.cur').forEach(e => e.classList.remove('cur'));
-    document.querySelectorAll('li[data-id="' + id + '"]').forEach(e => e.classList.add('cur'));
-    media(t);
-    // Warm the cache for the next track
-    const nx = order[(pos + 1) % order.length];
-    if (nx != null && order.length > 1) fetch(url(tracks[nx]), { headers: { Range: 'bytes=0-262143' } }).catch(() => {});
-  }
-  function step(d) {
-    if (!order.length) return;
-    let p = pos + d;
-    if (p >= order.length) { if (repeat === 1 || d > 0 && A.ended === false) p = 0; else { A.pause(); return; } }
-    if (p < 0) p = order.length - 1;
-    pos = p; load(true);
-  }
+/* ---------- phone list ---------- */
+const names = { pl: 'Playlists', al: 'Albums', ar: 'Artists', all: 'Songs' };
+let tab = 'pl', open = null, ctx = [];
+const song = id => { const t = MC.tracks[id]; return `<button class="row song${id === MC.cur ? ' cur' : ''}" data-id="${id}"><span class="t">${E(t.t)}<small>${E(t.a)}</small></span></button>`; };
+function draw() {
+  const L = $('#list'); $('#back').hidden = !open; $('#back').textContent = names[tab]; $('#ttl').textContent = open ? open.name : names[tab];
+  if (open) { ctx = open.tracks; L.innerHTML = open.tracks.map(song).join(''); return; }
+  if (tab === 'all') { ctx = MC.tracks.map((_, i) => i); L.innerHTML = ctx.map(song).join(''); return; }
+  L.innerHTML = GROUPS[tab].map((g, i) => `<button class="row" data-g="${i}"><span class="t">${E(g.name)}${tab === 'al' && g.artist ? `<small>${E(g.artist)}</small>` : ''}</span><span class="c">${g.tracks.length}</span><span class="ch"></span></button>`).join('');
+}
+$('#list').onclick = e => { const b = e.target.closest('.row'); if (!b) return; if (b.dataset.g != null) { open = GROUPS[tab][+b.dataset.g]; draw(); $('#list').scrollTop = 0; return; } MC.start(ctx, +b.dataset.id); };
+$('#back').onclick = () => { open = null; draw(); };
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; open = null; document.querySelectorAll('.tabs button').forEach(o => o.setAttribute('aria-selected', o === b)); draw(); });
+let dir = 1; const next = () => { dir = 1; MC.next(); }, prev = () => { dir = -1; MC.prev(); };
+$('#bPlay').onclick = () => MC.toggle(); $('#bNext').onclick = next; $('#bPrev').onclick = prev;
+const syncPlay = () => { const p = MC.playing(); $('#pIco').setAttribute('d', p ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); $('#bPlay').setAttribute('aria-label', p ? 'Pause' : 'Play'); };
+MC.on('state', syncPlay);
+MC.on('track', ({ id, t }) => {
+  document.title = t.t + ' · My Music Corner';
+  document.querySelectorAll('.row[data-id]').forEach(b => b.classList.toggle('cur', +b.dataset.id === id));
+  $('#bar').hidden = false; $('#np').innerHTML = `${E(t.t)}<small>${E(t.a || '')}</small>`; syncPlay();
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.t, artist: t.a || '', album: t.al || '' });
+});
+const play = () => { if (MC.cur == null) MC.start(MC.tracks.map((_, i) => i), null, true); else if (!MC.playing()) MC.toggle(); };
+const pause = () => { if (MC.playing()) MC.toggle(); };
+const playPause = () => MC.playing() ? pause() : play();
+if ('mediaSession' in navigator) { const h = (n, f) => { try { navigator.mediaSession.setActionHandler(n, f); } catch (e) {} };
+  h('play', play); h('pause', pause); h('stop', pause); h('nexttrack', next); h('previoustrack', prev);
+  h('seekto', d => MC.dur() && MC.seek(d.seekTime / MC.dur())); }
+// standard playback keys, everywhere: space / K play-pause, media keys, N / P skip
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea')) return;
+  const k = e.key;
+  if (k === 'MediaPlayPause' || ((k === ' ' || k === 'k') && !e.target.closest('a,button'))) { e.preventDefault(); playPause(); }
+  else if (k === 'MediaTrackNext' || k === 'n') next();
+  else if (k === 'MediaTrackPrevious' || k === 'p') prev();
+  else if (k === 'MediaStop') pause();
+});
+draw();
 
-  /* ---------- controls ---------- */
-  function ui() {
-    $('shuf').classList.toggle('on', shuffle); $('shuf').setAttribute('aria-pressed', shuffle);
-    $('rep').classList.toggle('on', repeat > 0); $('rep').textContent = repeat === 2 ? '↻1' : '↻';
-    $('rep').title = 'Repeat: ' + ['off', 'all', 'one'][repeat];
-    try { localStorage.shuf = shuffle ? 1 : 0; localStorage.rep = repeat; } catch (e) {}
-  }
-  $('play').onclick = () => { if (!A.src) return; A.paused ? A.play() : A.pause(); };
-  $('next').onclick = () => step(1);
-  $('prev').onclick = () => { A.currentTime > 3 ? A.currentTime = 0 : step(-1); };
-  $('shuf').onclick = () => {
-    shuffle = !shuffle;
-    if (order.length) { const cur = order[pos]; order = shuffle ? shuffled(queue, cur) : queue.slice(); pos = order.indexOf(cur); }
-    ui();
-  };
-  $('rep').onclick = () => { repeat = (repeat + 1) % 3; ui(); };
-  $('shuffleAll').onclick = () => start(tracks.map((_, i) => i), null, true);
+/* ---------- desktop: load the iPod only when there is room for it ---------- */
+const wide = matchMedia('(min-width:768px)');
+let booted = false; const boot = () => { if (booted || !wide.matches) return; booted = true; initIpod(); };
+wide.addEventListener('change', boot); boot();
 
-  A.onplay = () => { $('play').textContent = '❚❚'; if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; };
-  A.onpause = () => { $('play').textContent = '▶'; if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; };
-  A.onended = () => { if (repeat === 2) { A.currentTime = 0; A.play(); } else step(1); };
-  A.onerror = () => { if (A.src) setTimeout(() => step(1), 800); }; // skip unplayable files
-  let seeking = false;
-  A.ontimeupdate = () => {
-    $('cur').textContent = fmt(A.currentTime); $('dur').textContent = fmt(A.duration);
-    if (!seeking && A.duration) $('seek').value = A.currentTime / A.duration * 1000;
-    if ('mediaSession' in navigator && A.duration && navigator.mediaSession.setPositionState && !(A.currentTime % 5 > 0.5))
-      try { navigator.mediaSession.setPositionState({ duration: A.duration, position: A.currentTime, playbackRate: 1 }); } catch (e) {}
-  };
-  $('seek').oninput = () => { seeking = true; };
-  $('seek').onchange = () => { if (A.duration) A.currentTime = $('seek').value / 1000 * A.duration; seeking = false; };
+async function initIpod() {
+const THREE = await import('three');
+const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+/* iPod Classic by Timothy Ahene (CC BY 4.0). Model faces +x, up +y; turned to face the camera. Page units: height 1.6. */
+const CFG = { scale: 8.04, offset: [0, .0005, 0], rot: [0, -Math.PI / 2, 0], height: 1.6, lift: 0, wheel: { c: [0, -.265], r: .3, inner: .34 } };
+const cv = $('#gl'), stage = cv.parentElement;
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .8; R.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .45;
+const cam = new THREE.PerspectiveCamera(30, 1, 1, 20); cam.position.set(0, 0, 3.7);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc4, .35)); const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(3, 4, 3); scene.add(key); const rim = new THREE.DirectionalLight(0xffffff, .5); rim.position.set(-4, 1, -2); scene.add(rim);
+const rig = new THREE.Group(); scene.add(rig);
+const sh = document.createElement('canvas'); sh.width = sh.height = 128; { const g = sh.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.22)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sh), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
 
-  // Lock screen / notification controls (also keeps audio alive with screen off)
-  function media(t) {
-    if (!('mediaSession' in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title: t.t, artist: t.a || '', album: t.al || '' });
-    const h = (n, f) => { try { navigator.mediaSession.setActionHandler(n, f); } catch (e) {} };
-    h('play', () => A.play()); h('pause', () => A.pause());
-    h('nexttrack', () => step(1)); h('previoustrack', () => step(-1));
-    h('seekto', e => { A.currentTime = e.seekTime; });
-  }
+/* ===== the iPod's own screen: menus, lists, now playing ===== */
+const SW = 480, SH = 390, sc = document.createElement('canvas'); sc.width = SW; sc.height = SH; const g = sc.getContext('2d'); const stex = new THREE.CanvasTexture(sc); stex.colorSpace = THREE.SRGBColorSpace; stex.anisotropy = 8;
+const F = 'Helvetica, Arial, sans-serif', HB = 48, RH = 57, VIS = 6;
+const songRows = ids => ids.map(id => ({ label: MC.tracks[id].t, act: () => { MC.start(ids, id); push(npView()); } }));
+const groupRows = k => GROUPS[k].map(gr => ({ label: gr.name, more: true, act: () => push(listView(gr.name, songRows(gr.tracks))) }));
+const listView = (title, rows) => ({ title, rows, sel: 0, top: 0 });
+const npView = () => ({ np: true, title: 'Now Playing' });
+function rootView() {
+  const rows = [
+    { label: 'Playlists', more: true, act: () => push(listView('Playlists', groupRows('pl'))) },
+    { label: 'Artists', more: true, act: () => push(listView('Artists', groupRows('ar'))) },
+    { label: 'Albums', more: true, act: () => push(listView('Albums', groupRows('al'))) },
+    { label: 'Songs', more: true, act: () => push(listView('Songs', songRows(MC.tracks.map((_, i) => i)))) },
+    { label: 'Shuffle Songs', act: () => { MC.start(MC.tracks.map((_, i) => i), null, true); push(npView()); } }];
+  if (MC.cur != null) rows.push({ label: 'Now Playing', more: true, act: () => push(npView()) });
+  return listView('Music', rows);
+}
+let stack = [rootView()], volShow = 0;
+const top = () => stack[stack.length - 1];
+const click = () => MC.blip(1800, .01, 'square', .04), tick = () => MC.blip(2600, .006, 'square', .03);
+function push(v) { if (v.np && top().np) return; stack.push(v); click(); }
+function pop() { if (stack.length > 1) { stack.pop(); if (stack.length === 1) stack[0] = Object.assign(rootView(), { sel: stack[0].sel, top: stack[0].top }); click(); } else MC.blip(300, .04, 'square', .05); }
+function move(d) {
+  const v = top(); if (v.np) { MC.setVol(MC.vol() + d * .04); volShow = performance.now() + 1500; tick(); return; }
+  const n = Math.max(0, Math.min(v.rows.length - 1, v.sel + d)); if (n === v.sel) return; v.sel = n; if (v.sel < v.top) v.top = v.sel; if (v.sel >= v.top + VIS) v.top = v.sel - VIS + 1; tick();
+}
+function select() { const v = top(); if (v.np) { MC.toggle(); return; } const r = v.rows[v.sel]; r && r.act(); }
 
-  /* ---------- library UI ---------- */
-  function trackList(ids, withNum) {
-    const ol = document.createElement('ol');
-    ids.forEach((id, i) => {
-      const t = tracks[id], li = document.createElement('li');
-      li.dataset.id = id; if (order[pos] === id) li.className = 'cur';
-      li.innerHTML = '<span class="n"></span><span class="t"></span>';
-      li.children[0].textContent = withNum ? i + 1 : '';
-      li.children[1].textContent = t.t + (withNum ? '' : ' — ' + [t.a, t.al].filter(Boolean).join(' – '));
-      li.onclick = () => start(ids, id);
-      ol.append(li);
-    });
-    return ol;
+const fit = (s, max) => { if (g.measureText(s).width <= max) return s; while (s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function header(title) {
+  const hb = g.createLinearGradient(0, 0, 0, HB); hb.addColorStop(0, '#ffffff'); hb.addColorStop(.5, '#e4ebf1'); hb.addColorStop(1, '#c9d5df'); g.fillStyle = hb; g.fillRect(0, 0, SW, HB);
+  g.fillStyle = '#9aa8b4'; g.fillRect(0, HB - 1, SW, 1);
+  g.fillStyle = '#1d2a33'; g.font = `700 22px ${F}`; g.textAlign = 'center'; g.fillText(fit(title, SW - 150), SW / 2, 31);
+  if (MC.cur != null) { g.textAlign = 'left'; g.font = `700 17px ${F}`; g.fillText(MC.playing() ? '▶' : '❚❚', 16, 30); }
+  g.strokeStyle = '#1d2a33'; g.lineWidth = 2; g.strokeRect(SW - 56, 15, 36, 18); g.fillStyle = '#4ad66d'; g.fillRect(SW - 53, 18, 26, 12); g.fillStyle = '#1d2a33'; g.fillRect(SW - 19, 20, 3, 8);
+}
+function drawList(v) {
+  g.fillStyle = '#fff'; g.fillRect(0, HB, SW, SH - HB);
+  const over = v.rows.length > VIS, w = over ? SW - 18 : SW;
+  for (let k = 0; k < VIS; k++) {
+    const i = v.top + k, r = v.rows[i]; if (!r) break; const y = HB + k * RH;
+    if (i === v.sel) { const sg = g.createLinearGradient(0, y, 0, y + RH); sg.addColorStop(0, '#5aa9f6'); sg.addColorStop(.5, '#2a7be0'); sg.addColorStop(1, '#1b62cc'); g.fillStyle = sg; g.fillRect(0, y, w, RH); }
+    g.fillStyle = i === v.sel ? '#fff' : '#111'; g.font = `700 27px ${F}`; g.textAlign = 'left'; g.fillText(fit(r.label, w - (r.more ? 60 : 30)), 18, y + 38);
+    if (r.more) { g.textAlign = 'right'; g.font = `700 24px ${F}`; g.fillText('›', w - 14, y + 38); }
+    if (i !== v.sel) { g.fillStyle = '#e6e6e6'; g.fillRect(0, y + RH - 1, w, 1); }
   }
-  function group(title, sub, ids, withNum) {
-    const d = document.createElement('details'), s = document.createElement('summary');
-    s.innerHTML = '<span class="name"></span><button>Play</button><button>Shuffle</button>';
-    s.firstChild.textContent = title;
-    if (sub) s.firstChild.append(Object.assign(document.createElement('span'), { textContent: sub }));
-    s.children[1].onclick = e => { e.preventDefault(); e.stopPropagation(); start(ids, null, false); };
-    s.children[2].onclick = e => { e.preventDefault(); e.stopPropagation(); start(ids, null, true); };
-    d.append(s);
-    d.addEventListener('toggle', () => { if (d.open && d.children.length < 2) d.append(trackList(ids, withNum)); }); // render lazily
-    return d;
-  }
-  function render(filter) {
-    const L = $('lists'); L.innerHTML = '';
-    const f = (filter || '').toLowerCase().trim();
-    const match = i => !f || (tracks[i].t + ' ' + tracks[i].a + ' ' + tracks[i].al).toLowerCase().includes(f);
-    if (f) {
-      const ids = tracks.map((_, i) => i).filter(match).slice(0, 300);
-      L.append(Object.assign(document.createElement('h2'), { textContent: ids.length + ' matching tracks' }), trackList(ids, false));
-      return;
+  if (over) { const H = SH - HB, bh = Math.max(30, H * VIS / v.rows.length), by = HB + (H - bh) * (v.top / Math.max(1, v.rows.length - VIS)); g.fillStyle = '#e9eef2'; g.fillRect(SW - 18, HB, 18, H); g.fillStyle = '#8fa1b0'; rr(SW - 15, by + 2, 12, bh - 4, 6); g.fill(); }
+}
+function drawNP(now) {
+  const bg = g.createLinearGradient(0, HB, 0, SH); bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#e8eef3'); g.fillStyle = bg; g.fillRect(0, HB, SW, SH - HB);
+  const id = MC.cur; g.textAlign = 'center';
+  if (id == null) { g.fillStyle = '#5b6b77'; g.font = `500 22px ${F}`; g.fillText('Nothing playing', SW / 2, 200); return; }
+  const t = MC.tracks[id];
+  g.fillStyle = '#111'; g.font = `700 29px ${F}`; g.fillText(fit(t.t, SW - 40), SW / 2, 130);
+  g.fillStyle = '#3c4a55'; g.font = `400 22px ${F}`; g.fillText(fit(t.a || '', SW - 40), SW / 2, 164);
+  g.fillStyle = '#6b7a86'; g.font = `400 19px ${F}`; g.fillText(fit(t.al || '', SW - 40), SW / 2, 193);
+  const y = 262, x0 = 32, w = SW - 64, vol = volShow > now, f = vol ? MC.vol() : (MC.dur() ? MC.time() / MC.dur() : 0);
+  g.fillStyle = '#d3dbe2'; rr(x0, y, w, 16, 8); g.fill();
+  const pg = g.createLinearGradient(0, y, 0, y + 16); pg.addColorStop(0, '#8fc2ff'); pg.addColorStop(.5, '#2a7be0'); pg.addColorStop(1, '#1b62cc'); g.fillStyle = pg; rr(x0, y, Math.max(16, w * f), 16, 8); g.fill();
+  g.font = `500 18px ${F}`; g.fillStyle = '#3c4a55';
+  if (vol) { g.textAlign = 'center'; g.fillText('Volume', SW / 2, y + 46); } else { g.textAlign = 'left'; g.fillText(MC.fmt(MC.time()), x0, y + 44); g.textAlign = 'right'; g.fillText('-' + MC.fmt(Math.max(0, MC.dur() - MC.time())), x0 + w, y + 44); }
+  const q = MC.queue(); if (q.length) { g.textAlign = 'center'; g.fillStyle = '#8a97a1'; g.font = `400 16px ${F}`; g.fillText(fit('Next: ' + MC.tracks[q[0]].t, SW - 60), SW / 2, SH - 14); }
+}
+function drawScreen(now) { const v = top(); header(v.title); v.np ? drawNP(now) : drawList(v); stex.needsUpdate = true; }
+
+/* ===== model ===== */
+let model = null;
+new GLTFLoader().load('models/ipod.glb', gltf => {
+  model = gltf.scene;
+  model.traverse(o => {
+    if (!o.isMesh) return; const part = o.parent && o.parent.name || '';
+    if (part.startsWith('Screen')) { // paint the screen canvas onto the model's own screen glass
+      const geo = o.geometry, P = geo.attributes.position, N = geo.attributes.normal; geo.computeBoundingBox(); const b = geo.boundingBox, uv = new Float32Array(P.count * 2);
+      for (let i = 0; i < P.count; i++) { const front = !N || N.getX(i) > .7, u = (P.getZ(i) - b.min.z) / (b.max.z - b.min.z); uv[2 * i] = front ? 1 - u : .5; uv[2 * i + 1] = front ? (P.getY(i) - b.min.y) / (b.max.y - b.min.y) : .99; }
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); o.material = new THREE.MeshBasicMaterial({ map: stex, toneMapped: false }); return;
     }
-    if (lib.playlists && lib.playlists.length) {
-      L.append(Object.assign(document.createElement('h2'), { textContent: 'Playlists' }));
-      lib.playlists.forEach(p => L.append(group(p.name, p.tracks.length + ' tracks', p.tracks, true)));
-    }
-    L.append(Object.assign(document.createElement('h2'), { textContent: 'Albums' }));
-    const byAlbum = new Map();
-    tracks.forEach((t, i) => { const k = t.al + '\u0000' + t.a; if (!byAlbum.has(k)) byAlbum.set(k, []); byAlbum.get(k).push(i); });
-    [...byAlbum.entries()].sort((x, y) => x[0].localeCompare(y[0])).forEach(([k, ids]) => {
-      const [al, ar] = k.split('\u0000');
-      L.append(group(al || 'Unknown album', ar + (ar ? ' · ' : '') + ids.length + ' tracks', ids, true));
-    });
-  }
-  let timer; $('q').oninput = e => { clearTimeout(timer); timer = setTimeout(() => render(e.target.value), 150); };
+    const m = o.material.clone(); m.emissive && m.emissive.setRGB(0, 0, 0); m.emissiveMap = null; m.transmission = 0; m.transparent = false; m.alphaTest = .5; m.depthWrite = true; m.roughness = Math.max(.3, Math.min(m.roughness ?? .5, .5));
+    if (!part.startsWith('body')) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; }
+    o.material = m;
+  });
+  const holder = new THREE.Group(); holder.add(model); model.position.set(...CFG.offset); holder.scale.setScalar(CFG.scale); holder.rotation.set(...CFG.rot); rig.add(holder);
+  $('#load').remove();
+}, undefined, () => { $('#load').textContent = 'The iPod model could not load.'; });
 
-  fetch('library.json').then(r => r.json()).then(j => {
-    lib = j; tracks = j.tracks; base = j.base || '';
-    if (base && !base.endsWith('/')) base += '/';
-    $('msg').remove(); render(); ui();
-  }).catch(() => { $('msg').textContent = 'Could not load library.json. Run build_library.py first (see README).'; });
-})();
+/* ===== click wheel ===== */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let px = 0, py = 0, drag = null;
+function wheelAt(e) {
+  const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
+  if (!model) return null; const hit = ray.intersectObject(rig, true)[0]; if (!hit) return null; const p = rig.worldToLocal(hit.point.clone());
+  const dx = p.x - CFG.wheel.c[0], dy = p.y - CFG.wheel.c[1], d = Math.hypot(dx, dy); return d <= CFG.wheel.r ? { a: Math.atan2(dy, dx), d } : null;
+}
+// the iPod turns toward the cursor anywhere on the page
+addEventListener('pointermove', e => {
+  if (drag) return; // hold still while the wheel is being turned
+  px = Math.max(-1, Math.min(1, e.clientX / innerWidth * 2 - 1)); py = Math.max(-1, Math.min(1, e.clientY / innerHeight * 2 - 1));
+});
+cv.addEventListener('pointermove', e => {
+  if (drag) {
+    const w = wheelAt(e); if (w) { let da = w.a - drag.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; drag.a = w.a; drag.moved += Math.abs(da); drag.acc += da;
+      while (Math.abs(drag.acc) > .32) { move(drag.acc < 0 ? 1 : -1); drag.acc -= Math.sign(drag.acc) * .32; } }
+  } else cv.style.cursor = wheelAt(e) ? 'pointer' : 'default';
+});
+cv.addEventListener('pointerdown', e => { const w = wheelAt(e); if (w) { drag = { a: w.a, moved: 0, acc: 0, start: w }; cv.setPointerCapture(e.pointerId); e.preventDefault(); } });
+cv.addEventListener('pointerup', () => {
+  if (!drag) return; const w = drag; drag = null; if (w.moved > .2) return;
+  const { a, d } = w.start;
+  if (d < CFG.wheel.r * CFG.wheel.inner) { click(); select(); return; }
+  const deg = a * 180 / Math.PI; click();
+  if (deg > 45 && deg < 135) pop(); else if (deg < -45 && deg > -135) MC.toggle(); else if (Math.abs(deg) <= 45) next(); else prev();
+});
+cv.addEventListener('wheel', e => { e.preventDefault(); move(Math.sign(e.deltaY)); }, { passive: false });
+// arrow keys drive the menus only: up/down move, right opens the selection, left goes back.
+// playback stays on the usual keys (space, media keys) and the lock screen / headphone controls.
+document.addEventListener('keydown', e => {
+  if (!wide.matches || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,a,button')) return;
+  const k = e.key;
+  if (k === 'ArrowDown') { e.preventDefault(); move(1); }
+  else if (k === 'ArrowUp') { e.preventDefault(); move(-1); }
+  else if (k === 'ArrowRight' || k === 'Enter') { e.preventDefault(); if (k === 'ArrowRight' && top().np) return; click(); select(); }
+  else if (k === 'ArrowLeft' || k === 'Escape' || k === 'Backspace') { e.preventDefault(); pop(); }
+});
+
+/* track change: a kick into two damped springs (hop + twist). Quick skips add to the motion
+   already under way instead of restarting it, so it never snaps back halfway. */
+const hop = { x: 0, v: 0 }, twist = { x: 0, v: 0 };
+MC.on('track', () => { hop.v = Math.min(hop.v + .55, .8); twist.v = Math.max(-2.2, Math.min(2.2, twist.v + 1.6 * dir)); dir = 1; });
+const spring = (s, dt, k, c, lim) => { s.v += (-k * s.x - c * s.v) * dt; s.x = Math.max(-lim, Math.min(lim, s.x + s.v * dt)); };
+
+/* ===== camera + loop ===== */
+// canvas fills the whole window (so the shadow never clips); the iPod stays centred at ~68% of the height,
+// pulled back further if the window is too narrow for that
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = 30;
+  const tf = Math.tan(15 * Math.PI / 180), zH = CFG.height / .68 / 2 / tf, zW = 1.25 / .5 / 2 / (tf * cam.aspect); cam.position.z = Math.max(zH, zW); cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches; let sx = 0, sy = 0, last = performance.now();
+R.setAnimationLoop(now => {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
+  const ease = 1 - Math.exp(-dt * 4); sx += (px - sx) * ease; sy += (py - sy) * ease;
+  if (!reduce) { spring(hop, dt, 70, 9, .12); spring(twist, dt, 55, 8, .35); }
+  const bob = reduce ? 0 : Math.sin(t * 1.1) * .03;
+  rig.rotation.set(sy * .22 + (reduce ? 0 : Math.sin(t * .7) * .025), -.06 + sx * .42 + twist.x, reduce ? 0 : Math.sin(t * .5) * .03);
+  rig.position.y = bob + CFG.lift + hop.x;
+  shadow.position.y = -CFG.height / 2 - .12 + CFG.lift; shadow.scale.setScalar(CFG.height * .9 * (1 - bob - hop.x));
+  if (!wide.matches) return;
+  drawScreen(now); R.render(scene, cam);
+});
+}
 </script>
 </body>
 </html>
