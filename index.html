@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* phones get the light list player (no 3D, no web fonts): fast, little data, screen-off + headphone controls */
+if (matchMedia('(max-width:767px)').matches) location.replace('mobile.html' + location.search + location.hash);</script>
 <title>My Music Corner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono&display=swap">
